@@ -65,13 +65,17 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			var level = Minecraft.getInstance().level;
 			if (level == null) return;
 
+			// long currentSeed = 204181705389567131L;
+
+			var server = Minecraft.getInstance().getSingleplayerServer();
+			if (server == null) return;
+			long currentSeed = server.overworld().getSeed();
+
 			var camera = context.levelState().cameraRenderState.pos;
 
 			int radius = 5; // Expand back out to 5 chunks now that it works
 			int playerChunkX = ((int) camera.x) >> 4;
 			int playerChunkZ = ((int) camera.z) >> 4;
-
-			long currentSeed = 204181705389567131L;
 
 			for (int x = playerChunkX - radius; x <= playerChunkX + radius; x++) {
 				for (int z = playerChunkZ - radius; z <= playerChunkZ + radius; z++) {
