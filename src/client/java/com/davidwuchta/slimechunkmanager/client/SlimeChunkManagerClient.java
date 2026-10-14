@@ -14,6 +14,8 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import java.util.HashSet;
+import java.util.Set;
 
 public class SlimeChunkManagerClient implements ClientModInitializer {
 
@@ -22,6 +24,9 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 	);
 
 	public static KeyMapping toggleOverlay;
+	public static KeyMapping toggleSlimechunk;
+
+	public static final Set<Long> toggledChunks = new HashSet<>();
 
 	public static boolean isOverlayActive = false;
 
@@ -39,12 +44,23 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 		return rnd.nextInt(10) == 0;
 	}
 
+	private static long getChunkLong(int x, int z) {
+		return ((long) x & 0xFFFFFFFFL) | (((long) z & 0xFFFFFFFFL) << 32);
+	}
+
 	@Override
 	public void onInitializeClient() {
 		toggleOverlay = KeyMappingHelper.registerKeyMapping(
 				new KeyMapping(
 						"key.slimechunkmanager.toggle_overlay",
 						InputConstants.KEY_J,
+						CATEGORY
+				)
+		);
+		toggleSlimechunk = KeyMappingHelper.registerKeyMapping(
+				new KeyMapping(
+						"key.slimechunkmanager.toggle_slimechunk",
+						InputConstants.KEY_T,
 						CATEGORY
 				)
 		);
@@ -56,6 +72,31 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 					client.player.sendSystemMessage(Component.literal("Slime Overlay: " + (isOverlayActive ? "ON" : "OFF")));
 				}
 			}
+			while (toggleSlimechunk.consumeClick()) {
+				if (client.player != null) {
+					var server = client.getSingleplayerServer();
+					if (server != null) {
+						long seed = server.overworld().getSeed();
+						int chunkX = client.player.getBlockX() >> 4;
+						int chunkZ = client.player.getBlockZ() >> 4;
+
+						if (isSlimeChunk(seed, chunkX, chunkZ)) {
+							// Use our custom method instead of ChunkPos.asLong
+							long chunkLong = getChunkLong(chunkX, chunkZ);
+
+							if (toggledChunks.contains(chunkLong)) {
+								toggledChunks.remove(chunkLong);
+								client.player.sendSystemMessage(Component.literal("Slime Chunk: ENABLED"));
+							} else {
+								toggledChunks.add(chunkLong);
+								client.player.sendSystemMessage(Component.literal("Slime Chunk: DISABLED"));
+							}
+						} else {
+							client.player.sendSystemMessage(Component.literal("You are not inside a slime chunk!"));
+						}
+					}
+				}
+			}
 		});
 
 		LevelRenderEvents.AFTER_SOLID_FEATURES.register(context -> {
@@ -64,8 +105,6 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			// Safety check to fix the NullPointerException warning
 			var level = Minecraft.getInstance().level;
 			if (level == null) return;
-
-			// long currentSeed = 204181705389567131L;
 
 			var server = Minecraft.getInstance().getSingleplayerServer();
 			if (server == null) return;
@@ -90,14 +129,18 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 						double minY = level.getMinY();
 						double maxY = level.getMaxY() + 1.0;
 
-						// Outer bounding box (Primary Green: solid and thick)
-						int mainBorderColor = ARGB.color(255, 0, 255, 100);
+						// Check if this specific chunk has been toggled by the player
+						long chunkLong = getChunkLong(x, z);
+						boolean isToggled = toggledChunks.contains(chunkLong);
+
+						// Set colors based on state (Green for selected, Magenta/Red for default)
+						int mainBorderColor = isToggled ? ARGB.color(255, 255, 0, 100) : ARGB.color(255, 0, 255, 0);
+						int gridColor = isToggled ? ARGB.color(160, 200, 0, 100) : ARGB.color(160, 0, 200, 0);
+
+						float thinWidth = 1.0F;
+
 						AABB box = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
 						Gizmos.cuboid(box, GizmoStyle.stroke(mainBorderColor, 3.0F));
-
-						// Inner subdivision grid color (Translucent Teal/Cyan, thinner line)
-						int gridColor = ARGB.color(160, 0, 200, 220);
-						float thinWidth = 1.0F;
 
 						for (int offset = 2; offset < 16; offset += 2) {
 							Gizmos.line(new Vec3(minX + offset, minY, minZ), new Vec3(minX + offset, maxY, minZ), gridColor, thinWidth);
@@ -107,7 +150,6 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 							Gizmos.line(new Vec3(maxX, minY, minZ + offset), new Vec3(maxX, maxY, minZ + offset), gridColor, thinWidth);
 						}
 
-						// Cleaned up the redundant cast warning here
 						for (int y = (int) minY; y <= (int) maxY; y += 4) {
 							Gizmos.line(new Vec3(minX, y, minZ), new Vec3(maxX, y, minZ), gridColor, thinWidth);
 							Gizmos.line(new Vec3(minX, y, maxZ), new Vec3(maxX, y, maxZ), gridColor, thinWidth);

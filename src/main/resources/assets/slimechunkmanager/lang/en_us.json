@@ -1,4 +1,5 @@
 {
   "key.category.slimechunkmanager.slimechunkmanager_category": "Slime Chunk Manager",
-  "key.slimechunkmanager.toggle_overlay": "Toggle Overlay"
+  "key.slimechunkmanager.toggle_overlay": "Toggle Overlay",
+  "key.slimechunkmanager.toggle_slimechunk": "Toggle Slimechunk"
 }
