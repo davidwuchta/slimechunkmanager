@@ -69,7 +69,7 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			while (toggleOverlay.consumeClick()) {
 				isOverlayActive = !isOverlayActive;
 				if (client.player != null) {
-					client.player.sendSystemMessage(Component.literal("Slime Overlay: " + (isOverlayActive ? "ON" : "OFF")));
+					client.player.sendSystemMessage(Component.literal("Toggled Slime Manager Overlay: " + (isOverlayActive ? "ON" : "OFF")));
 				}
 			}
 			while (toggleSlimechunk.consumeClick()) {
