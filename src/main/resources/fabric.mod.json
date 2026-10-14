@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "slimechunkmanager",
+	"version": "${version}",
+	"name": "Slime Chunk Manager",
+	"description": "Mod to visualize and enable / disable specific Slime Chunks in your World or Server",
+	"authors": [
+		"David Wuchta"
+	],
+	"contact": {
+		"homepage": "https://davidwuchta.com/",
+		"sources": ""
+	},
+	"license": "",
+	"icon": "assets/slimechunkmanager/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.davidwuchta.slimechunkmanager.SlimeChunkManager"
+		],
+		"client": [
+			"com.davidwuchta.slimechunkmanager.client.SlimeChunkManagerClient"
+		]
+	},
+	"mixins": [
+		"slimechunkmanager.mixins.json",
+		{
+			"config": "slimechunkmanager.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
