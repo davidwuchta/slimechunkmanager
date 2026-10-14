@@ -121,10 +121,11 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 
 					// The actual slime chunk math is now active
 					if (isSlimeChunk(currentSeed, x, z)) {
-						double minX = x * 16.0;
-						double minZ = z * 16.0;
-						double maxX = minX + 16.0;
-						double maxZ = minZ + 16.0;
+						double epsilon = 0.005; // Tiny Offset to prevent Z-Fighting
+						double minX = (x * 16.0) + epsilon;
+						double minZ = (z * 16.0) + epsilon;
+						double maxX = ((x + 1) * 16.0) - epsilon;
+						double maxZ = ((z + 1) * 16.0) - epsilon;
 
 						double minY = level.getMinY();
 						double maxY = level.getMaxY() + 1.0;
