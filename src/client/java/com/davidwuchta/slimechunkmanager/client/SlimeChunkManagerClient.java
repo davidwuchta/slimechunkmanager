@@ -14,8 +14,6 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import java.util.HashSet;
-import java.util.Set;
 
 public class SlimeChunkManagerClient implements ClientModInitializer {
 
@@ -26,14 +24,10 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 	public static KeyMapping toggleOverlay;
 	public static KeyMapping toggleSlimechunk;
 
-	public static final Set<Long> toggledChunks = new HashSet<>();
-
 	public static boolean isOverlayActive = false;
 
 	@SuppressWarnings("IntegerMultiplicationImplicitCastToLong")
 	public static boolean isSlimeChunk(long seed, int chunkX, int chunkZ) {
-		// We MUST let the 32-bit integers overflow before casting to long,
-		// otherwise the hash will not match Java Edition's generator!
 		long magicNumber = seed +
 				(long) (chunkX * chunkX * 4987142) +
 				(long) (chunkX * 5947611) +
@@ -42,10 +36,6 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 
 		java.util.Random rnd = new java.util.Random(magicNumber);
 		return rnd.nextInt(10) == 0;
-	}
-
-	private static long getChunkLong(int x, int z) {
-		return ((long) x & 0xFFFFFFFFL) | (((long) z & 0xFFFFFFFFL) << 32);
 	}
 
 	@Override
@@ -81,14 +71,15 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 						int chunkZ = client.player.getBlockZ() >> 4;
 
 						if (isSlimeChunk(seed, chunkX, chunkZ)) {
-							// Use our custom method instead of ChunkPos.asLong
-							long chunkLong = getChunkLong(chunkX, chunkZ);
+							// Updated to call the shared method in your main class
+							long chunkLong = SlimeChunkManager.getChunkLong(chunkX, chunkZ);
 
-							if (toggledChunks.contains(chunkLong)) {
-								toggledChunks.remove(chunkLong);
+							// Updated to modify the server-visible HashSet
+							if (SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
+								SlimeChunkManager.DISABLED_CHUNKS.remove(chunkLong);
 								client.player.sendSystemMessage(Component.literal("Slime Chunk: ENABLED"));
 							} else {
-								toggledChunks.add(chunkLong);
+								SlimeChunkManager.DISABLED_CHUNKS.add(chunkLong);
 								client.player.sendSystemMessage(Component.literal("Slime Chunk: DISABLED"));
 							}
 						} else {
@@ -102,7 +93,6 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 		LevelRenderEvents.AFTER_SOLID_FEATURES.register(context -> {
 			if (!isOverlayActive) return;
 
-			// Safety check to fix the NullPointerException warning
 			var level = Minecraft.getInstance().level;
 			if (level == null) return;
 
@@ -119,7 +109,6 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			for (int x = playerChunkX - radius; x <= playerChunkX + radius; x++) {
 				for (int z = playerChunkZ - radius; z <= playerChunkZ + radius; z++) {
 
-					// The actual slime chunk math is now active
 					if (isSlimeChunk(currentSeed, x, z)) {
 						double epsilon = 0.005; // Tiny Offset to prevent Z-Fighting
 						double minX = (x * 16.0) + epsilon;
@@ -130,11 +119,9 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 						double minY = level.getMinY();
 						double maxY = level.getMaxY() + 1.0;
 
-						// Check if this specific chunk has been toggled by the player
-						long chunkLong = getChunkLong(x, z);
-						boolean isToggled = toggledChunks.contains(chunkLong);
+						long chunkLong = SlimeChunkManager.getChunkLong(x, z);
+						boolean isToggled = SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong);
 
-						// Set colors based on state (Green for selected, Magenta/Red for default)
 						int mainBorderColor = isToggled ? ARGB.color(255, 255, 0, 100) : ARGB.color(255, 0, 255, 0);
 						int gridColor = isToggled ? ARGB.color(160, 200, 0, 100) : ARGB.color(160, 0, 200, 0);
 
