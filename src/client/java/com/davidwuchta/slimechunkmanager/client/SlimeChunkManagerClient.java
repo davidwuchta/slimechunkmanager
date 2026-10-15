@@ -1,10 +1,13 @@
 package com.davidwuchta.slimechunkmanager.client;
 
 import com.davidwuchta.slimechunkmanager.SlimeChunkManager;
+import com.davidwuchta.slimechunkmanager.network.SyncSeedPayload;
+import com.davidwuchta.slimechunkmanager.network.ToggleChunkPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -25,6 +28,9 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 	public static KeyMapping toggleSlimechunk;
 
 	public static boolean isOverlayActive = false;
+
+	public static long serverSeed = 0L;
+	public static boolean hasSeed = false;
 
 	@SuppressWarnings("IntegerMultiplicationImplicitCastToLong")
 	public static boolean isSlimeChunk(long seed, int chunkX, int chunkZ) {
@@ -55,6 +61,24 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 				)
 		);
 
+		ClientPlayNetworking.registerGlobalReceiver(SyncSeedPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					serverSeed = payload.seed();
+					hasSeed = true;
+				})
+		);
+
+		ClientPlayNetworking.registerGlobalReceiver(ToggleChunkPayload.TYPE, (payload, context) ->
+				context.client().execute(() -> {
+					long chunkLong = payload.chunkLong();
+					if (SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
+						SlimeChunkManager.DISABLED_CHUNKS.remove(chunkLong);
+					} else {
+						SlimeChunkManager.DISABLED_CHUNKS.add(chunkLong);
+					}
+				})
+		);
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (toggleOverlay.consumeClick()) {
 				isOverlayActive = !isOverlayActive;
@@ -64,41 +88,30 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			}
 			while (toggleSlimechunk.consumeClick()) {
 				if (client.player != null) {
-					var server = client.getSingleplayerServer();
-					if (server != null) {
-						long seed = server.overworld().getSeed();
-						int chunkX = client.player.getBlockX() >> 4;
-						int chunkZ = client.player.getBlockZ() >> 4;
 
-						if (isSlimeChunk(seed, chunkX, chunkZ)) {
-							// Updated to call the shared method in your main class
-							long chunkLong = SlimeChunkManager.getChunkLong(chunkX, chunkZ);
+					if (!hasSeed) {
+						client.player.sendSystemMessage(Component.literal("Waiting for server seed..."));
+						return;
+					}
 
-							// Updated to modify the server-visible HashSet
-							if (SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
-								SlimeChunkManager.DISABLED_CHUNKS.remove(chunkLong);
-								client.player.sendSystemMessage(Component.literal("Slime Chunk: ENABLED"));
-							} else {
-								SlimeChunkManager.DISABLED_CHUNKS.add(chunkLong);
-								client.player.sendSystemMessage(Component.literal("Slime Chunk: DISABLED"));
-							}
-						} else {
-							client.player.sendSystemMessage(Component.literal("You are not inside a slime chunk!"));
-						}
+					int chunkX = client.player.getBlockX() >> 4;
+					int chunkZ = client.player.getBlockZ() >> 4;
+
+					if (isSlimeChunk(serverSeed, chunkX, chunkZ)) {
+						long chunkLong = SlimeChunkManager.getChunkLong(chunkX, chunkZ);
+						ClientPlayNetworking.send(new ToggleChunkPayload(chunkLong));
+					} else {
+						client.player.sendSystemMessage(Component.literal("You are not inside a slime chunk!"));
 					}
 				}
 			}
 		});
 
 		LevelRenderEvents.AFTER_SOLID_FEATURES.register(context -> {
-			if (!isOverlayActive) return;
+			if (!isOverlayActive || !hasSeed) return;
 
 			var level = Minecraft.getInstance().level;
 			if (level == null) return;
-
-			var server = Minecraft.getInstance().getSingleplayerServer();
-			if (server == null) return;
-			long currentSeed = server.overworld().getSeed();
 
 			var camera = context.levelState().cameraRenderState.pos;
 
@@ -109,7 +122,7 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			for (int x = playerChunkX - radius; x <= playerChunkX + radius; x++) {
 				for (int z = playerChunkZ - radius; z <= playerChunkZ + radius; z++) {
 
-					if (isSlimeChunk(currentSeed, x, z)) {
+					if (isSlimeChunk(serverSeed, x, z)) {
 						double epsilon = 0.005; // Tiny Offset to prevent Z-Fighting
 						double minX = (x * 16.0) + epsilon;
 						double minZ = (z * 16.0) + epsilon;
