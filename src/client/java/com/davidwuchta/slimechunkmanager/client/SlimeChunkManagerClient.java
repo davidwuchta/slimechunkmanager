@@ -70,7 +70,10 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(ToggleChunkPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
+					if (context.client().getSingleplayerServer() != null) return;
+
 					long chunkLong = payload.chunkLong();
+
 					if (SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
 						SlimeChunkManager.DISABLED_CHUNKS.remove(chunkLong);
 					} else {
