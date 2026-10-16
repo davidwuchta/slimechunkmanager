@@ -30,7 +30,6 @@ public class SlimeSpawnMixin {
 
 		// If the chunk is in the disabled list, cancel the spawn immediately
 		if (SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
-			System.out.println("[SlimeManager] Intercepted and blocked slime spawn at chunk: " + chunkX + ", " + chunkZ);
 			cir.setReturnValue(false);
 		}
 	}

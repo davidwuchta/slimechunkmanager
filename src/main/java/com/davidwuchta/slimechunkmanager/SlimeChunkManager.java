@@ -1,5 +1,6 @@
 package com.davidwuchta.slimechunkmanager;
 
+import com.davidwuchta.slimechunkmanager.network.RequestSeedPayload;
 import com.davidwuchta.slimechunkmanager.network.SyncSeedPayload;
 import com.davidwuchta.slimechunkmanager.network.ToggleChunkPayload;
 import com.google.gson.Gson;
@@ -8,7 +9,6 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -69,36 +69,39 @@ public class SlimeChunkManager implements ModInitializer {
 	public void onInitialize() {
 		PayloadTypeRegistry.serverboundPlay().register(ToggleChunkPayload.TYPE, ToggleChunkPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ToggleChunkPayload.TYPE, ToggleChunkPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(RequestSeedPayload.TYPE, RequestSeedPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SyncSeedPayload.TYPE, SyncSeedPayload.CODEC);
 
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			loadDisabledChunks(server);
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(ToggleChunkPayload.TYPE, (payload, context) ->
-				context.server().execute(() -> {
-					long chunkLong = payload.chunkLong();
-					boolean wasDisabled = DISABLED_CHUNKS.contains(chunkLong);
-
-					if (wasDisabled) {
-						DISABLED_CHUNKS.remove(chunkLong);
-					} else {
-						DISABLED_CHUNKS.add(chunkLong);
-					}
-
-					saveDisabledChunks(context.server());
-
-					context.player().sendSystemMessage(Component.literal(
-							wasDisabled ? "Slime Chunk: ENABLED" : "Slime Chunk: DISABLED"
-					));
-
-					ServerPlayNetworking.send(context.player(), new ToggleChunkPayload(chunkLong));
-				})
-		);
-
-		ServerPlayConnectionEvents.JOIN.register((_, sender, server) -> {
-			long overworldSeed = server.overworld().getSeed();
-			sender.sendPacket(new SyncSeedPayload(overworldSeed));
+		ServerPlayNetworking.registerGlobalReceiver(RequestSeedPayload.TYPE, (_, context) -> {
+			context.server().execute(() -> {
+				long overworldSeed = context.server().overworld().getSeed();
+				ServerPlayNetworking.send(context.player(), new SyncSeedPayload(overworldSeed));
+			});
 		});
+
+		ServerPlayNetworking.registerGlobalReceiver(ToggleChunkPayload.TYPE, (payload, context) ->
+			context.server().execute(() -> {
+				long chunkLong = payload.chunkLong();
+				boolean wasDisabled = DISABLED_CHUNKS.contains(chunkLong);
+
+				if (wasDisabled) {
+					DISABLED_CHUNKS.remove(chunkLong);
+				} else {
+					DISABLED_CHUNKS.add(chunkLong);
+				}
+
+				saveDisabledChunks(context.server());
+
+				context.player().sendSystemMessage(Component.literal(
+						wasDisabled ? "Slime Chunk: ENABLED" : "Slime Chunk: DISABLED"
+				));
+
+				ServerPlayNetworking.send(context.player(), new ToggleChunkPayload(chunkLong));
+			})
+		);
 	}
 }

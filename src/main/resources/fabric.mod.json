@@ -20,14 +20,13 @@
 		],
 		"client": [
 			"com.davidwuchta.slimechunkmanager.client.SlimeChunkManagerClient"
+		],
+		"modmenu": [
+			"com.davidwuchta.slimechunkmanager.integration.ModMenuIntegration"
 		]
 	},
 	"mixins": [
-		"slimechunkmanager.mixins.json",
-		{
-			"config": "slimechunkmanager.client.mixins.json",
-			"environment": "client"
-		}
+		"slimechunkmanager.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.19.5",

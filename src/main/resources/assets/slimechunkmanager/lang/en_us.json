@@ -1,5 +1,31 @@
 {
   "key.category.slimechunkmanager.slimechunkmanager_category": "Slime Chunk Manager",
   "key.slimechunkmanager.toggle_overlay": "Toggle Overlay",
-  "key.slimechunkmanager.toggle_slimechunk": "Toggle Slimechunk"
+  "key.slimechunkmanager.toggle_slimechunk": "Toggle Slimechunk",
+
+  "text.autoconfig.slimechunkmanager.title": "Slime Chunk Manager",
+
+  "text.autoconfig.slimechunkmanager.option.renderDistance": "Render Distance",
+  "text.autoconfig.slimechunkmanager.option.renderDistance.@Tooltip": "Sets the chunk radius to visualize slime chunks around the player.",
+
+  "text.autoconfig.slimechunkmanager.option.renderThroughWalls": "Render Through Walls",
+  "text.autoconfig.slimechunkmanager.option.renderThroughWalls.@Tooltip": "Allows the chunk borders to be visible through solid blocks.",
+
+  "text.autoconfig.slimechunkmanager.option.borderWidth": "Border Thickness",
+  "text.autoconfig.slimechunkmanager.option.borderWidth.@Tooltip": "Thickness of the outer bounding box lines.",
+
+  "text.autoconfig.slimechunkmanager.option.gridWidth": "Grid Thickness",
+  "text.autoconfig.slimechunkmanager.option.gridWidth.@Tooltip": "Thickness of the inner grid lines.",
+
+  "text.autoconfig.slimechunkmanager.option.enabledBorderColor": "Enabled Chunk Border Color",
+  "text.autoconfig.slimechunkmanager.option.enabledBorderColor.@Tooltip": "Color for the outer bounding box of active slime chunks.",
+
+  "text.autoconfig.slimechunkmanager.option.enabledGridColor": "Enabled Chunk Grid Color",
+  "text.autoconfig.slimechunkmanager.option.enabledGridColor.@Tooltip": "Color for the inner grid lines of active slime chunks.",
+
+  "text.autoconfig.slimechunkmanager.option.disabledBorderColor": "Disabled Chunk Border Color",
+  "text.autoconfig.slimechunkmanager.option.disabledBorderColor.@Tooltip": "Color for the outer bounding box of disabled slime chunks.",
+
+  "text.autoconfig.slimechunkmanager.option.disabledGridColor": "Disabled Chunk Grid Color",
+  "text.autoconfig.slimechunkmanager.option.disabledGridColor.@Tooltip": "Color for the inner grid lines of disabled slime chunks."
 }

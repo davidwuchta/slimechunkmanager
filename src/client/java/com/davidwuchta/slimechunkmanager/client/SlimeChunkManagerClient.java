@@ -1,22 +1,29 @@
 package com.davidwuchta.slimechunkmanager.client;
 
 import com.davidwuchta.slimechunkmanager.SlimeChunkManager;
+import com.davidwuchta.slimechunkmanager.config.SlimeChunkConfig;
+import com.davidwuchta.slimechunkmanager.network.RequestSeedPayload;
 import com.davidwuchta.slimechunkmanager.network.SyncSeedPayload;
 import com.davidwuchta.slimechunkmanager.network.ToggleChunkPayload;
+import com.mojang.blaze3d.platform.InputConstants;
+import me.shedaniel.autoconfig.AutoConfig;
+import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.gizmos.GizmoProperties;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
-import net.minecraft.util.ARGB;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Random;
+import java.util.function.Consumer;
 
 public class SlimeChunkManagerClient implements ClientModInitializer {
 
@@ -40,12 +47,29 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 				(long) (chunkZ * chunkZ) * 4392871L +
 				(long) (chunkZ * 389711) ^ 987234911L;
 
-		java.util.Random rnd = new java.util.Random(magicNumber);
+		Random rnd = new Random(magicNumber);
 		return rnd.nextInt(10) == 0;
 	}
 
 	@Override
 	public void onInitializeClient() {
+
+		AutoConfig.register(SlimeChunkConfig.class, GsonConfigSerializer::new);
+
+		// Reset state on disconnect so switching servers doesn't leak old seeds
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			hasSeed = false;
+			serverSeed = 0L;
+			SlimeChunkManager.DISABLED_CHUNKS.clear();
+		});
+
+		// Request seed as soon as the client successfully joins a play session
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			if (ClientPlayNetworking.canSend(RequestSeedPayload.TYPE)) {
+				ClientPlayNetworking.send(new RequestSeedPayload());
+			}
+		});
+
 		toggleOverlay = KeyMappingHelper.registerKeyMapping(
 				new KeyMapping(
 						"key.slimechunkmanager.toggle_overlay",
@@ -86,14 +110,19 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			while (toggleOverlay.consumeClick()) {
 				isOverlayActive = !isOverlayActive;
 				if (client.player != null) {
-					client.player.sendSystemMessage(Component.literal("Toggled Slime Manager Overlay: " + (isOverlayActive ? "ON" : "OFF")));
+					client.player.sendSystemMessage(Component.literal("Toggled Slime Chunk Manager Overlay: " + (isOverlayActive ? "ON" : "OFF")));
 				}
 			}
 			while (toggleSlimechunk.consumeClick()) {
 				if (client.player != null) {
 
 					if (!hasSeed) {
-						client.player.sendSystemMessage(Component.literal("Waiting for server seed..."));
+						if (ClientPlayNetworking.canSend(RequestSeedPayload.TYPE)) {
+							ClientPlayNetworking.send(new RequestSeedPayload());
+							client.player.sendSystemMessage(Component.literal("Requesting seed from server..."));
+						} else {
+							client.player.sendSystemMessage(Component.literal("Server does not have Slime Chunk Manager installed."));
+						}
 						return;
 					}
 
@@ -110,7 +139,7 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 			}
 		});
 
-		LevelRenderEvents.AFTER_SOLID_FEATURES.register(context -> {
+		LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(context -> {
 			if (!isOverlayActive || !hasSeed) return;
 
 			var level = Minecraft.getInstance().level;
@@ -118,7 +147,15 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 
 			var camera = context.levelState().cameraRenderState.pos;
 
-			int radius = 5; // Expand back out to 5 chunks now that it works
+			SlimeChunkConfig config = AutoConfig.getConfigHolder(SlimeChunkConfig.class).getConfig();
+			int radius = config.renderDistance;
+
+			Consumer<GizmoProperties> applyDepth = (gizmo) -> {
+				if (config.renderThroughWalls) {
+					gizmo.setAlwaysOnTop();
+				}
+			};
+
 			int playerChunkX = ((int) camera.x) >> 4;
 			int playerChunkZ = ((int) camera.z) >> 4;
 
@@ -138,27 +175,28 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 						long chunkLong = SlimeChunkManager.getChunkLong(x, z);
 						boolean isToggled = SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong);
 
-						int mainBorderColor = isToggled ? ARGB.color(255, 255, 0, 100) : ARGB.color(255, 0, 255, 0);
-						int gridColor = isToggled ? ARGB.color(160, 200, 0, 100) : ARGB.color(160, 0, 200, 0);
+						int mainBorderColor = isToggled ? config.disabledBorderColor : config.enabledBorderColor;
+						int gridColor = isToggled ? config.disabledGridColor : config.enabledGridColor;
 
-						float thinWidth = 1.0F;
+						float borderWidth = (float) config.borderWidth;
+						float gridWidth = (float) config.gridWidth;
 
 						AABB box = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-						Gizmos.cuboid(box, GizmoStyle.stroke(mainBorderColor, 3.0F));
+						applyDepth.accept(Gizmos.cuboid(box, GizmoStyle.stroke(mainBorderColor, borderWidth)));
 
 						for (int offset = 2; offset < 16; offset += 2) {
-							Gizmos.line(new Vec3(minX + offset, minY, minZ), new Vec3(minX + offset, maxY, minZ), gridColor, thinWidth);
-							Gizmos.line(new Vec3(minX + offset, minY, maxZ), new Vec3(minX + offset, maxY, maxZ), gridColor, thinWidth);
+							applyDepth.accept(Gizmos.line(new Vec3(minX + offset, minY, minZ), new Vec3(minX + offset, maxY, minZ), gridColor, gridWidth));
+							applyDepth.accept(Gizmos.line(new Vec3(minX + offset, minY, maxZ), new Vec3(minX + offset, maxY, maxZ), gridColor, gridWidth));
 
-							Gizmos.line(new Vec3(minX, minY, minZ + offset), new Vec3(minX, maxY, minZ + offset), gridColor, thinWidth);
-							Gizmos.line(new Vec3(maxX, minY, minZ + offset), new Vec3(maxX, maxY, minZ + offset), gridColor, thinWidth);
+							applyDepth.accept(Gizmos.line(new Vec3(minX, minY, minZ + offset), new Vec3(minX, maxY, minZ + offset), gridColor, gridWidth));
+							applyDepth.accept(Gizmos.line(new Vec3(maxX, minY, minZ + offset), new Vec3(maxX, maxY, minZ + offset), gridColor, gridWidth));
 						}
 
 						for (int y = (int) minY; y <= (int) maxY; y += 4) {
-							Gizmos.line(new Vec3(minX, y, minZ), new Vec3(maxX, y, minZ), gridColor, thinWidth);
-							Gizmos.line(new Vec3(minX, y, maxZ), new Vec3(maxX, y, maxZ), gridColor, thinWidth);
-							Gizmos.line(new Vec3(minX, y, minZ), new Vec3(minX, y, maxZ), gridColor, thinWidth);
-							Gizmos.line(new Vec3(maxX, y, minZ), new Vec3(maxX, y, maxZ), gridColor, thinWidth);
+							applyDepth.accept(Gizmos.line(new Vec3(minX, y, minZ), new Vec3(maxX, y, minZ), gridColor, gridWidth));
+							applyDepth.accept(Gizmos.line(new Vec3(minX, y, maxZ), new Vec3(maxX, y, maxZ), gridColor, gridWidth));
+							applyDepth.accept(Gizmos.line(new Vec3(minX, y, minZ), new Vec3(minX, y, maxZ), gridColor, gridWidth));
+							applyDepth.accept(Gizmos.line(new Vec3(maxX, y, minZ), new Vec3(maxX, y, maxZ), gridColor, gridWidth));
 						}
 					}
 				}
