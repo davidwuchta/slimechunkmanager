@@ -80,6 +80,10 @@ public class SlimeChunkManager implements ModInitializer {
 			context.server().execute(() -> {
 				long overworldSeed = context.server().overworld().getSeed();
 				ServerPlayNetworking.send(context.player(), new SyncSeedPayload(overworldSeed));
+
+				for (long chunkLong : DISABLED_CHUNKS) {
+					ServerPlayNetworking.send(context.player(), new ToggleChunkPayload(chunkLong));
+				}
 			});
 		});
 
@@ -100,7 +104,12 @@ public class SlimeChunkManager implements ModInitializer {
 						wasDisabled ? "Slime Chunk: ENABLED" : "Slime Chunk: DISABLED"
 				));
 
-				ServerPlayNetworking.send(context.player(), new ToggleChunkPayload(chunkLong));
+				ToggleChunkPayload updatePacket = new ToggleChunkPayload(chunkLong);
+				for (var player : context.server().getPlayerList().getPlayers()) {
+					if (ServerPlayNetworking.canSend(player, ToggleChunkPayload.TYPE)) {
+						ServerPlayNetworking.send(player, updatePacket);
+					}
+				}
 			})
 		);
 	}
