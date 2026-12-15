@@ -15,6 +15,13 @@ public class SlimeChunkConfig implements ConfigData {
     public boolean renderThroughWalls = false;
 
     @ConfigEntry.Gui.Tooltip
+    public boolean blockSwampSlimes = true;
+
+    @ConfigEntry.Gui.Tooltip
+    @ConfigEntry.BoundedDiscrete(min = -64, max = 320)
+    public int maxBlockingHeight = 40;
+
+    @ConfigEntry.Gui.Tooltip
     @ConfigEntry.BoundedDiscrete(min = 1, max = 10)
     public int borderWidth = 3;
 
@@ -24,18 +31,17 @@ public class SlimeChunkConfig implements ConfigData {
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.ColorPicker(allowAlpha = true)
-    public int enabledBorderColor = 0xFF00FF00; // Original: ARGB.color(255, 0, 255, 0)
+    public int enabledBorderColor = 0xFF00FF00;
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.ColorPicker(allowAlpha = true)
-    public int enabledGridColor = 0xFF00C800; // Original: ARGB.color(160, 0, 200, 0)
+    public int enabledGridColor = 0xA000C800;
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.ColorPicker(allowAlpha = true)
-    public int disabledBorderColor = 0xFFFF0064; // Original: ARGB.color(255, 255, 0, 100)
+    public int disabledBorderColor = 0xFFFF5555;
 
     @ConfigEntry.Gui.Tooltip
     @ConfigEntry.ColorPicker(allowAlpha = true)
-    public int disabledGridColor = 0xFFC80064; // Original: ARGB.color(160, 200, 0, 100)
-
+    public int disabledGridColor = 0xA0C83C3C;
 }

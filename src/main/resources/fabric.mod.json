@@ -8,10 +8,9 @@
 		"David Wuchta"
 	],
 	"contact": {
-		"homepage": "https://davidwuchta.com/",
-		"sources": ""
+		"homepage": "https://davidwuchta.com/"
 	},
-	"license": "",
+	"license": "MIT",
 	"icon": "assets/slimechunkmanager/icon.png",
 	"environment": "*",
 	"entrypoints": {
@@ -32,6 +31,10 @@
 		"fabricloader": ">=0.19.5",
 		"minecraft": "~26.3",
 		"java": ">=25",
-		"fabric-api": "*"
+		"fabric-api": "*",
+		"cloth-config": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }
