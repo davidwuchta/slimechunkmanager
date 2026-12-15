@@ -49,6 +49,7 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 	private static final Long2BooleanOpenHashMap SLIME_CHUNK_CACHE = new Long2BooleanOpenHashMap();
 	private static final Long2IntOpenHashMap PENDING_TOGGLES = new Long2IntOpenHashMap();
 
+	private static boolean isRestoringLocalSettings = false;
 	private static boolean hasSavedLocalSettings = false;
 	private static boolean savedLocalBlockSwampSlimes = true;
 	private static int savedLocalMaxBlockingHeight = 40;
@@ -78,7 +79,12 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 				config.blockSwampSlimes = savedLocalBlockSwampSlimes;
 				config.maxBlockingHeight = savedLocalMaxBlockingHeight;
 				hasSavedLocalSettings = false;
-				holder.save();
+				isRestoringLocalSettings = true;
+				try {
+					holder.save();
+				} finally {
+					isRestoringLocalSettings = false;
+				}
 			}
 		});
 
@@ -89,6 +95,9 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 		});
 
 		AutoConfig.getConfigHolder(SlimeChunkConfig.class).registerSaveListener((holder, config) -> {
+			if (isRestoringLocalSettings) {
+				return InteractionResult.SUCCESS;
+			}
 			Minecraft client = Minecraft.getInstance();
 			if (client.getSingleplayerServer() == null && ClientPlayNetworking.canSend(SyncSettingsPayload.TYPE)) {
 				ClientPlayNetworking.send(new SyncSettingsPayload(config.blockSwampSlimes, config.maxBlockingHeight));

@@ -5,6 +5,11 @@ plugins {
 
 loom {
 	splitEnvironmentSourceSets()
+	runs {
+		configureEach {
+			runDir = "run-${project.minecraft_version}"
+		}
+	}
 }
 
 repositories {
