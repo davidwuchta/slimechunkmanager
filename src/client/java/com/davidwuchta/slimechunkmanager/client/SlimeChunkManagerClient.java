@@ -14,6 +14,7 @@ import me.shedaniel.autoconfig.AutoConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -49,6 +50,7 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 	private static final Long2BooleanOpenHashMap SLIME_CHUNK_CACHE = new Long2BooleanOpenHashMap();
 	private static final Long2IntOpenHashMap PENDING_TOGGLES = new Long2IntOpenHashMap();
 
+	private static boolean isRestoringLocalSettings = false;
 	private static boolean hasSavedLocalSettings = false;
 	private static boolean savedLocalBlockSwampSlimes = true;
 	private static int savedLocalMaxBlockingHeight = 40;
@@ -78,7 +80,12 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 				config.blockSwampSlimes = savedLocalBlockSwampSlimes;
 				config.maxBlockingHeight = savedLocalMaxBlockingHeight;
 				hasSavedLocalSettings = false;
-				holder.save();
+				isRestoringLocalSettings = true;
+				try {
+					holder.save();
+				} finally {
+					isRestoringLocalSettings = false;
+				}
 			}
 		});
 
@@ -89,6 +96,9 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 		});
 
 		AutoConfig.getConfigHolder(SlimeChunkConfig.class).registerSaveListener((holder, config) -> {
+			if (isRestoringLocalSettings) {
+				return InteractionResult.SUCCESS;
+			}
 			Minecraft client = Minecraft.getInstance();
 			if (client.getSingleplayerServer() == null && ClientPlayNetworking.canSend(SyncSettingsPayload.TYPE)) {
 				ClientPlayNetworking.send(new SyncSettingsPayload(config.blockSwampSlimes, config.maxBlockingHeight));
@@ -101,14 +111,16 @@ public class SlimeChunkManagerClient implements ClientModInitializer {
 						"key.slimechunkmanager.toggle_overlay",
 						InputConstants.KEY_J,
 						CATEGORY
-				)
+				),
+				KeyMappingContext.IN_GAME
 		);
 		toggleSlimechunk = KeyMappingHelper.registerKeyMapping(
 				new KeyMapping(
 						"key.slimechunkmanager.toggle_slimechunk",
 						InputConstants.KEY_Y,
 						CATEGORY
-				)
+				),
+				KeyMappingContext.IN_GAME
 		);
 
 		ClientPlayNetworking.registerGlobalReceiver(SyncSeedPayload.TYPE, (payload, context) ->

@@ -16,7 +16,6 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -105,7 +104,7 @@ public class SlimeChunkManager implements ModInitializer {
 					SlimeChunkConfig config = holder.getConfig();
 
 					boolean newBlockSwamp = payload.blockSwampSlimes();
-					int newMaxHeight = Mth.clamp(payload.maxBlockingHeight(), -64, 320);
+					int newMaxHeight = Math.clamp(payload.maxBlockingHeight(), -64, 320);
 
 					if (config.blockSwampSlimes == newBlockSwamp && config.maxBlockingHeight == newMaxHeight) {
 						return;
