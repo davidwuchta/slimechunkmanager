@@ -47,7 +47,7 @@ The compiled JAR is output to `build/libs/`.
 
 ## Issues & Feature Requests
 
-Found a bug or have an idea for an improvement? Open an issue on the [Issue Tracker](https://github.com/davidwuchta/slimechunkmanager/issues).
+Found a bug or have an idea for a new feature or improvement? Open an issue on the [Issue Tracker](https://github.com/davidwuchta/slimechunkmanager/issues).
 
 ## License
 
