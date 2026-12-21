@@ -1,14 +1,14 @@
 {
-	"required": true,
-	"package": "com.davidwuchta.slimechunkmanager.mixin",
-	"compatibilityLevel": "JAVA_25",
-	"mixins": [
-      "SlimeSpawnMixin"
-	],
-	"injectors": {
-		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
-	}
+  "required": true,
+  "package": "com.davidwuchta.slimechunkmanager.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "SlimeSpawnMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
 }

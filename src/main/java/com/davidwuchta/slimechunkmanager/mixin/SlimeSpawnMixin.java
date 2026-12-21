@@ -21,40 +21,40 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Slime.class)
 public class SlimeSpawnMixin {
 
-	@Inject(method = "checkSlimeSpawnRules", at = @At("HEAD"), cancellable = true)
-	private static void blockDisabledSlimeSpawns(
-			EntityType<Slime> type,
-			LevelAccessor level,
-			EntitySpawnReason spawnReason,
-			BlockPos pos,
-			RandomSource random,
-			CallbackInfoReturnable<Boolean> cir
-	) {
-		if (level instanceof ServerLevelAccessor serverLevelAccessor
-				&& !serverLevelAccessor.getLevel().dimension().equals(Level.OVERWORLD)) {
-			return;
-		}
+    @Inject(method = "checkSlimeSpawnRules", at = @At("HEAD"), cancellable = true)
+    private static void blockDisabledSlimeSpawns(
+            EntityType<Slime> type,
+            LevelAccessor level,
+            EntitySpawnReason spawnReason,
+            BlockPos pos,
+            RandomSource random,
+            CallbackInfoReturnable<Boolean> cir
+    ) {
+        if (level instanceof ServerLevelAccessor serverLevelAccessor
+                && !serverLevelAccessor.getLevel().dimension().equals(Level.OVERWORLD)) {
+            return;
+        }
 
-		long chunkLong = ChunkPos.pack(pos);
-		if (!SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
-			return;
-		}
+        long chunkLong = ChunkPos.pack(pos);
+        if (!SlimeChunkManager.DISABLED_CHUNKS.contains(chunkLong)) {
+            return;
+        }
 
-		SlimeChunkConfig config = AutoConfig.getConfigHolder(SlimeChunkConfig.class).getConfig();
+        SlimeChunkConfig config = AutoConfig.getConfigHolder(SlimeChunkConfig.class).getConfig();
 
-		boolean isSwampSurface = pos.getY() > 50
-				&& pos.getY() < 70
-				&& level.getBiome(pos).is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS);
+        boolean isSwampSurface = pos.getY() > 50
+                && pos.getY() < 70
+                && level.getBiome(pos).is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS);
 
-		if (isSwampSurface) {
-			if (config.blockSwampSlimes) {
-				cir.setReturnValue(false);
-			}
-			return;
-		}
+        if (isSwampSurface) {
+            if (config.blockSwampSlimes) {
+                cir.setReturnValue(false);
+            }
+            return;
+        }
 
-		if (pos.getY() <= config.maxBlockingHeight) {
-			cir.setReturnValue(false);
-		}
-	}
+        if (pos.getY() <= config.maxBlockingHeight) {
+            cir.setReturnValue(false);
+        }
+    }
 }

@@ -1,40 +1,42 @@
 {
-	"schemaVersion": 1,
-	"id": "slimechunkmanager",
-	"version": "${version}",
-	"name": "Slime Chunk Manager",
-	"description": "Mod to visualize and enable / disable specific Slime Chunks in your World or Server",
-	"authors": [
-		"David Wuchta"
-	],
-	"contact": {
-		"homepage": "https://davidwuchta.com/"
-	},
-	"license": "MIT",
-	"icon": "assets/slimechunkmanager/icon.png",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"com.davidwuchta.slimechunkmanager.SlimeChunkManager"
-		],
-		"client": [
-			"com.davidwuchta.slimechunkmanager.client.SlimeChunkManagerClient"
-		],
-		"modmenu": [
-			"com.davidwuchta.slimechunkmanager.integration.ModMenuIntegration"
-		]
-	},
-	"mixins": [
-		"slimechunkmanager.mixins.json"
-	],
-	"depends": {
-		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.4",
-		"java": ">=25",
-		"fabric-api": "*",
-		"cloth-config": "*"
-	},
-	"suggests": {
-		"modmenu": "*"
-	}
+  "schemaVersion": 1,
+  "id": "slimechunkmanager",
+  "version": "${version}",
+  "name": "Slime Chunk Manager",
+  "description": "Mod to visualize and enable / disable specific Slime Chunks in your World or Server",
+  "authors": [
+    "David Wuchta"
+  ],
+  "contact": {
+    "homepage": "https://davidwuchta.com/",
+    "sources": "https://github.com/davidwuchta/slimechunkmanager",
+    "issues": "https://github.com/davidwuchta/slimechunkmanager/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/slimechunkmanager/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.davidwuchta.slimechunkmanager.SlimeChunkManager"
+    ],
+    "client": [
+      "com.davidwuchta.slimechunkmanager.client.SlimeChunkManagerClient"
+    ],
+    "modmenu": [
+      "com.davidwuchta.slimechunkmanager.integration.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "slimechunkmanager.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*",
+    "cloth-config": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
 }

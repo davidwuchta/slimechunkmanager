@@ -1,0 +1,58 @@
+name: Bug Report
+description: Report a crash, sync issue, or rendering bug in Slime Chunk Manager
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: mc-version
+    attributes:
+      label: Minecraft Version
+      options:
+        - "26.4"
+        - "26.3"
+        - "Other"
+    validations:
+      required: true
+
+  - type: input
+    id: mod-version
+    attributes:
+      label: Mod Version
+      placeholder: "e.g. 1.1.0+26.4-fabric"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Singleplayer
+        - Dedicated Server (Multiplayer)
+        - LAN World
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Press J to enable the overlay
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Crash Report
+      description: Paste a link to your latest.log or crash report (e.g. via mclo.gs).
