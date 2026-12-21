@@ -38,7 +38,7 @@ Download official releases from **[Modrinth](https://modrinth.com/mod/slimechunk
 Branches are organized by Minecraft version (`master` targets `26.4`; `26.3` targets `26.3`). Requires **JDK 25**.
 
 ```bash
-git clone [https://github.com/davidwuchta/slimechunkmanager.git](https://github.com/davidwuchta/slimechunkmanager.git)
+git clone https://github.com/davidwuchta/slimechunkmanager.git
 cd slimechunkmanager
 ./gradlew build
 ```
