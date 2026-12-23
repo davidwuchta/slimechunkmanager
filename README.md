@@ -35,7 +35,7 @@ Download official releases from **[Modrinth](https://modrinth.com/mod/slimechunk
 
 ## Building from Source
 
-Branches are organized by Minecraft version (`master` targets `26.4`; `26.3` targets `26.3`). Requires **JDK 25**.
+Branches are organized by Minecraft version (`master` targets `26.4.1`; `26.4` and `26.3` target their respective versions). Requires **JDK 25**.
 
 ```bash
 git clone https://github.com/davidwuchta/slimechunkmanager.git
